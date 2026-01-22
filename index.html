@@ -1,0 +1,1986 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Gerador de Pedidos de Gás - Inteligente Pro</title>
+
+    <link rel="icon" type="image/x-icon"
+        href="https://github.com/otaviogabrielbh-cloud/projeto-gas/raw/refs/heads/main/LOGO.ico">
+    <link rel="stylesheet" href="style.css">
+    <link rel="stylesheet" href="mobile-cards.css">
+    <link rel="manifest" href="manifest.json">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+
+<body>
+
+    <!-- Login Screen -->
+    <div id="loginScreen" class="login-overlay">
+        <div class="login-card">
+            <div class="logo-container">
+                <img src="https://github.com/otaviogabrielbh-cloud/projeto-gas/raw/refs/heads/main/logo.png" alt="Logo">
+            </div>
+            <h2>Bem-vindo!</h2>
+            <p>Escolha o seu perfil para entrar:</p>
+
+            <div class="role-buttons" id="mainRoleButtons">
+                <button class="btn-role btn-loja" onclick="window.login('loja')">🏠 Loja</button>
+                <button class="btn-role btn-entregador" onclick="window.login('entregador')">🛵 Entregador</button>
+            </div>
+
+            <div id="passwordSection" class="password-container hidden">
+                <label>Insira a senha da Loja:</label>
+                <input type="password" id="loginPassword" placeholder="******"
+                    onkeyup="if(event.key === 'Enter') window.confirmarSenhaLoja()">
+                <button class="btn-gerar" onclick="window.confirmarSenhaLoja()"
+                    style="margin-top: 10px; width: 100%;">Entrar</button>
+                <button class="btn-limpar" onclick="window.cancelarLogin()"
+                    style="margin-top: 5px; width: 100%; min-width: unset;">Voltar</button>
+            </div>
+
+            <div id="delivererSection" class="password-container hidden">
+                <label>Selecione seu nome:</label>
+                <div class="role-buttons" style="margin-top: 10px;">
+                    <button class="btn-role btn-entregador"
+                        onclick="window.efetuarLoginEntregador('OTAVIO')">OTAVIO</button>
+                    <button class="btn-role btn-entregador"
+                        onclick="window.efetuarLoginEntregador('ISABELLA/GIL')">ISABELLA/GIL</button>
+                    <button class="btn-role btn-entregador"
+                        onclick="window.efetuarLoginEntregador('JEAN')">JEAN</button>
+                    <button class="btn-role btn-entregador"
+                        onclick="window.efetuarLoginEntregador('NEIDER')">NEIDER</button>
+                </div>
+                <button class="btn-limpar" onclick="window.cancelarLogin()"
+                    style="margin-top: 15px; width: 100%; min-width: unset;">Voltar</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- UI Elements -->
+    <div class="fixed-controls">
+        <button class="btn-logout hidden" onclick="window.logout()" id="btnLogout" title="Sair">🚪</button>
+        <button class="btn-config" id="btnConfig" title="Mudar Tema">⚙️</button>
+    </div>
+    <div class="config-popup" id="configPopup">
+        <h4 style="margin:0 0 10px 0; color:#555;">🎨 Escolha o Tema</h4>
+        <div class="theme-option" onclick="mudarTema('')">
+            <div class="theme-dot" style="background: linear-gradient(135deg, #667eea, #764ba2)"></div> Padrão (Roxo)
+        </div>
+        <div class="theme-option" onclick="mudarTema('theme-azul')">
+            <div class="theme-dot" style="background: linear-gradient(135deg, #0984e3, #74b9ff)"></div> Azul Oceano
+        </div>
+        <div class="theme-option" onclick="mudarTema('theme-verde')">
+            <div class="theme-dot" style="background: linear-gradient(135deg, #00b8931c, #04aa7b65)"></div> Verde
+            Natureza
+        </div>
+        <div class="theme-option" onclick="mudarTema('theme-dark')">
+            <div class="theme-dot" style="background: #2d3436"></div> Dark Mode 🌙
+        </div>
+    </div>
+
+    <div id="appBody" class="hidden">
+        <div class="container" id="topo">
+            <div class="logo-container">
+                <img src="https://github.com/otaviogabrielbh-cloud/projeto-gas/raw/refs/heads/main/logo.png"
+                    alt="Logo Canoas Gás" id="imgLogo">
+            </div>
+
+            <!-- Forms Section -->
+            <div class="grid-responsivo">
+                <div>
+                    <label>👤 Nome do Cliente:</label>
+                    <input type="text" id="nome" placeholder="Digite o nome..." list="listaClientes">
+                    <datalist id="listaClientes"></datalist>
+                </div>
+                <div>
+                    <label>📞 Telefone:</label>
+                    <input type="text" id="telefone" placeholder="(00) 00000-0000" maxlength="15" list="listaTelefones">
+                    <datalist id="listaTelefones"></datalist>
+                </div>
+            </div>
+
+            <div class="grid-responsivo">
+                <div>
+                    <label>🚚 Endereço de Entrega:</label>
+                    <textarea id="endereco" placeholder="Rua, número, bairro"></textarea>
+                </div>
+                <div>
+                    <label>📝 Informações (Apenas Entregador):</label>
+                    <textarea id="informacoes" placeholder="Troco, ponto de referência..."></textarea>
+                </div>
+            </div>
+
+            <div class="grid-triplo">
+                <div>
+                    <label>🛵 Entregador:</label>
+                    <select id="entregador">
+                        <option value="OTAVIO">OTAVIO</option>
+                        <option value="ISABELLA/GIL">ISABELLA/GIL</option>
+                        <option value="JEAN">JEAN</option>
+                        <option value="NEIDER">NEIDER</option>
+                    </select>
+                </div>
+                <div>
+                    <label>💳 Pagamento:</label>
+                    <select id="pagamento">
+                        <option value="DINHEIRO">DINHEIRO</option>
+                        <option value="PIX">PIX</option>
+                        <option value="DÉBITO">DÉBITO</option>
+                        <option value="CRÉDITO">CRÉDITO</option>
+                        <option value="A PRAZO">A PRAZO</option>
+                        <option value="ON LINE">ON LINE</option>
+                        <option value="PESQUISA">PESQUISA</option>
+                    </select>
+                </div>
+                <div style="display: flex; gap: 8px;">
+                    <div style="flex: 1;">
+                        <label>💵 Valor (R$):</label>
+                        <input type="text" id="valor" placeholder="0,00">
+                    </div>
+                    <div style="flex: 1;">
+                        <label>⏳ Duração (Dias):</label>
+                        <input type="number" id="duracaoGas" placeholder="Ex: 45">
+                    </div>
+                </div>
+            </div>
+
+            <div class="grid-responsivo">
+                <div>
+                    <label>🛒 Canal de Venda:</label>
+                    <select id="canalVenda">
+                        <option value="DISK ENTREGA">DISK ENTREGA</option>
+                        <option value="APP GAS">APP GAS</option>
+                        <option value="PRECO DO GAS">PRECO DO GAS</option>
+                        <option value="PORTARIA">PORTARIA</option>
+                        <option value="GAS DO POVO PORTARIA">GAS DO POVO PORTARIA</option>
+                        <option value="DISK GOOGLE - HENRIQUE">DISK GOOGLE - HENRIQUE</option>
+                        <option value="TAXA DISK GAS POVO">TAXA DISK GAS POVO</option>
+                        <option value="PESQUISA">PESQUISA</option>
+                    </select>
+                </div>
+                <div>
+                    <label>📦 Produto:</label>
+                    <select id="produto">
+                        <option value="Gás 13kg">Gás 13kg-SUPERGASBRAS</option>
+                        <option value="Água Mineral-20 litros">Água Mineral-20 litros</option>
+                        <option value="Botijão 45kg">Botijão 45kg-SUPERGASBRAS</option>
+                        <option value="Botijão 13kg completo">Botijão 13kg completo</option>
+                        <option value="Água Mineral completa">Água Mineral completa</option>
+                    </select>
+                </div>
+            </div>
+
+            <div class="btn-group">
+                <button class="btn-gerar" id="btnGerar">Gerar e Salvar</button>
+                <button class="btn-limpar" id="btnLimpar">Limpar Campos</button>
+            </div>
+
+            <!-- Output Section -->
+            <div id="tit-entrega" class="secao-titulo">📋 Ficha da Entrega (Entregador):</div>
+            <div id="resultado"></div>
+            <button id="btnCopiarEntrega" class="btn-copiar">Copiar Dados Entrega</button>
+            <button id="btnEscala" class="btn-copiar"
+                style="background: linear-gradient(135deg, #128c7e 0%, #25d366 100%); margin-top: 10px;">🛵 Enviar para
+                Lista do Entregador</button>
+
+            <div id="tit-cliente" class="secao-titulo">😊 Mensagem para Cliente:</div>
+            <div id="msgCliente"></div>
+            <button id="btnCopiarCliente" class="btn-copiar">Copiar Mensagem Cliente</button>
+
+            <div id="msgCopiado" class="success-msg">Ação realizada com sucesso! ✅</div>
+        </div>
+
+        <!-- Historic Section -->
+        <div class="container historico-container">
+            <div class="header-historico">
+                <h3>📦 Histórico e Retenção <span id="totalPedidos" class="contador-pedidos">0</span></h3>
+                <div id="containerFiltroEntregador" class="hidden"
+                    style="margin-left: auto; display: flex; align-items: center; gap: 8px;">
+                    <label style="margin:0; font-size: 14px; color: #666;">Status:</label>
+                    <select id="filtroStatusEntregador"
+                        style="padding: 4px 8px; border-radius: 4px; border: 1px solid #ddd; outline: none; font-size: 14px; color: var(--text-color); cursor: pointer;"
+                        onchange="window.renderizarTabelaPorData()">
+                        <option value="pendente">🚀 PENDENTES</option>
+                        <option value="concluido">✅ CONCLUÍDOS</option>
+                    </select>
+                    <button id="btnNotificacaoPerm" onclick="window.permitirNotificacoes()"
+                        style="padding: 4px 10px; font-size: 12px; background: #6c5ce7; color: white; border-radius: 4px; border: none; cursor: pointer;">
+                        🔔 Ativar Alertas
+                    </button>
+                </div>
+            </div>
+
+            <div class="search-container">
+                <input type="text" id="inputBusca" class="search-input"
+                    placeholder="🔍 Pesquisar por nome, telefone, canal ou endereço...">
+                <div>
+                    <label style="margin-top:0">🗓️ De:</label>
+                    <input type="date" id="dataInicio">
+                </div>
+                <div>
+                    <label style="margin-top:0">🗓️ Até:</label>
+                    <input type="date" id="dataFim">
+                </div>
+                <button class="btn-gerar" id="btnFiltrar">Filtrar</button>
+            </div>
+
+            <div class="flex-buttons">
+                <button class="btn-retencao" id="btnRetencao">🔍 Previsão de Recompra</button>
+                <button class="btn-faturamento" id="btnFaturamento">💰 Faturamento</button>
+                <button class="btn-mapa" id="btnMapaCalor">🗺️ Mapa de Calor</button>
+                <button class="btn-excel" id="btnExcel">📊 Excel</button>
+                <button class="btn-backup hidden" id="btnExportCloud">☁️ Salvar Nuvem</button>
+                <button class="btn-importar hidden" id="btnImportCloud">☁️ Baixar Nuvem</button>
+                <button class="btn-importar hidden" id="btnLocalizar">📍 Localizar Entregador</button>
+            </div>
+
+            <div class="table-wrap">
+                <table id="tabelaPedidos">
+                    <thead>
+                        <tr>
+                            <th>Data/Hora</th>
+                            <th>Cliente</th>
+                            <th>Telefone</th>
+                            <th>Canal</th>
+                            <th>Produto</th>
+                            <th>🛵 Entregador</th>
+                            <th>Endereço</th>
+                            <th>Valor</th>
+                            <th class="col-retencao">Duração</th>
+                            <th class="col-retencao">Status</th>
+                            <th>Status Entrega</th>
+                            <th>Pagamento</th>
+                            <th class="no-excel">Ações</th>
+                        </tr>
+                    </thead>
+                    <tbody id="corpoTabela"></tbody>
+                </table>
+
+                <!-- Container de Cards para Mobile (Entregador) -->
+                <div id="containerCardsMobile" class="cards-mobile-container"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal Faturamento -->
+    <div id="modalFaturamento" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3>📊 Resumo de Faturamento</h3>
+                <span class="close" id="closeModal">&times;</span>
+            </div>
+            <p style="font-size: 12px; color: #666; text-align: center;">Vendas concluídas no período filtrado.</p>
+
+            <div class="card-faturamento">
+                <h4>Total Geral Faturado</h4>
+                <div id="fatTotalGeral" class="valor-total-destaque">R$ 0,00</div>
+            </div>
+
+            <div class="grid-faturamento">
+                <div class="card-faturamento">
+                    <h4>Por Forma de Pagamento</h4>
+                    <div style="height:180px"><canvas id="chartPagamento"></canvas></div>
+                </div>
+                <div class="card-faturamento">
+                    <h4>Por Entregador (Receita)</h4>
+                    <div style="height:180px"><canvas id="chartEntregador"></canvas></div>
+                </div>
+            </div>
+
+            <div class="card-faturamento" style="margin-top: 20px;">
+                <h4>Detalhamento Financeiro por Entregador</h4>
+                <div id="detalhesFinanceiros" class="detalhes-financeiros-lista">
+                    <!-- Preenchido via JS -->
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal Enviar para Entregador -->
+    <div id="modalEscala" class="modal">
+        <div class="modal-content" style="max-width: 400px;">
+            <div class="modal-header">
+                <h3>🛵 Enviar para Lista do Entregador</h3>
+                <span class="close" id="closeModalEscala">&times;</span>
+            </div>
+            <div id="escalaConteudo" class="escala-list">
+                <p style="font-size: 13px; color: #666; margin-bottom: 15px;">Escolha o entregador para enviar o pedido
+                    para a tela dele:</p>
+
+                <h4 style="color: var(--primary-color);">☀️ Dia</h4>
+                <div class="role-buttons" style="margin-bottom: 15px;">
+                    <button class="btn-role btn-entregador"
+                        onclick="window.enviarCargaHoraria('OTAVIO')">OTAVIO</button>
+                    <button class="btn-role btn-entregador" onclick="window.enviarCargaHoraria('JEAN')">JEAN</button>
+                </div>
+
+                <h4 style="color: #e67e22;">🌙 Noite</h4>
+                <div class="role-buttons">
+                    <button class="btn-role btn-entregador"
+                        onclick="window.enviarCargaHoraria('ISABELLA/GIL')">ISABELLA/GIL</button>
+                    <button class="btn-role btn-entregador"
+                        onclick="window.enviarCargaHoraria('NEIDER')">NEIDER</button>
+                </div>
+            </div>
+            <button class="btn-limpar" onclick="document.getElementById('modalEscala').style.display='none'"
+                style="display: block; margin-top: 20px; width: 100%; min-width: unset;">Cancelar</button>
+        </div>
+    </div>
+
+    <!-- Modal Localizar Entregador -->
+    <div id="modalLocalizar" class="modal">
+        <div class="modal-content" style="max-width: 400px;">
+            <div class="modal-header">
+                <h3>📍 Entregadores Online</h3>
+                <span class="close"
+                    onclick="document.getElementById('modalLocalizar').style.display='none'">&times;</span>
+            </div>
+            <div id="listaEntregadoresOnline" class="escala-list">
+                <!-- Preenchido via JS -->
+            </div>
+            <button class="btn-limpar" onclick="document.getElementById('modalLocalizar').style.display='none'"
+                style="display: block; margin-top: 20px; width: 100%; min-width: unset;">Fechar</button>
+        </div>
+    </div>
+
+    <!-- Modal Detalhes do Pedido (Para Entregador) -->
+    <div id="modalPedidoDetalhes" class="modal">
+        <div class="modal-content" style="max-width: 450px;">
+            <div class="modal-header">
+                <h3>📋 Detalhes da Entrega</h3>
+                <span class="close"
+                    onclick="document.getElementById('modalPedidoDetalhes').style.display='none'">&times;</span>
+            </div>
+            <div id="detalhesConteudo">
+                <!-- Preenchido via JS -->
+            </div>
+            <div class="actions-footer">
+                <button id="btnConcluirEntrega" class="btn-concluir">✅ Concluir</button>
+                <button id="btnCancelarEntrega" class="btn-cancelar-entrega">❌ Cancelar</button>
+            </div>
+            <button class="btn-limpar" onclick="document.getElementById('modalPedidoDetalhes').style.display='none'"
+                style="display: block; margin-top: 15px; width: 100%; min-width: unset;">Voltar</button>
+        </div>
+    </div>
+
+    <!-- Modal Finalizar Entrega (Confirmação Pagamento e Obs) -->
+    <div id="modalFinalizarEntrega" class="modal">
+        <div class="modal-content" style="max-width: 400px;">
+            <div class="modal-header">
+                <h3>💰 Finalizar Entrega</h3>
+                <span class="close"
+                    onclick="document.getElementById('modalFinalizarEntrega').style.display='none'">&times;</span>
+            </div>
+            <div id="finalizarConteudo">
+                <label>Confirme a Forma de Pagamento:</label>
+                <select id="pagamentoFinalizar">
+                    <option value="DINHEIRO">DINHEIRO</option>
+                    <option value="PIX">PIX</option>
+                    <option value="CRÉDITO">CRÉDITO</option>
+                    <option value="DÉBITO">DÉBITO</option>
+                    <option value="VALE GÁS/ÁGUA">VALE GÁS/ÁGUA</option>
+                    <option value="OUTRO">OUTRO</option>
+                </select>
+                <label>Observação da Entrega (Opcional):</label>
+                <textarea id="obsFinalizar" placeholder="Ex: Deixou com o vizinho, porteiro..."></textarea>
+            </div>
+            <div class="actions-footer">
+                <button id="btnConfirmarFinalizacao" class="btn-concluir">Confirmar</button>
+                <button class="btn-limpar"
+                    onclick="document.getElementById('modalFinalizarEntrega').style.display='none'">Cancelar</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 
+    IMPORTANTE: Para resolver problemas de CORS ao rodar localmente sem servidor,
+    consolidamos os módulos JS diretamente aqui.
+-->
+    <script>
+        // --- UI & LOGIN LOGIC (GLOBAL) ---
+        const STORE_PASSWORD = "394105";
+
+        // Global Error Handler for easier debugging
+        window.onerror = function (msg, url, lineNo, columnNo, error) {
+            console.error("ERRO GLOBAL:", msg, "\nLinha:", lineNo, "\nColuna:", columnNo, "\nErro:", error);
+            // alert("Ocorreu um erro técnico: " + msg + "\nLinha: " + lineNo);
+            return false;
+        };
+
+        (function () {
+            const temaSalvo = localStorage.getItem('temaPreferido');
+            if (temaSalvo) document.body.className = temaSalvo;
+        })();
+
+        window.mudarTema = (classe) => {
+            document.body.className = classe;
+            localStorage.setItem('temaPreferido', classe);
+            const pop = document.getElementById('configPopup');
+            if (pop) pop.style.display = 'none';
+        }
+
+        window.login = function (role) {
+            console.log("Iniciando login:", role);
+            document.getElementById('mainRoleButtons').classList.add('hidden');
+
+            if (role === 'loja') {
+                document.getElementById('passwordSection').classList.remove('hidden');
+                document.getElementById('loginPassword').focus();
+            } else {
+                document.getElementById('delivererSection').classList.remove('hidden');
+            }
+        }
+
+        window.cancelarLogin = function () {
+            document.getElementById('mainRoleButtons').classList.remove('hidden');
+            document.getElementById('passwordSection').classList.add('hidden');
+            document.getElementById('delivererSection').classList.add('hidden');
+            document.getElementById('loginPassword').value = '';
+        }
+
+        window.confirmarSenhaLoja = function () {
+            const pass = document.getElementById('loginPassword').value;
+            if (pass === STORE_PASSWORD) {
+                if (typeof window.efetuarLogin !== 'function') {
+                    alert("O sistema ainda está carregando as configurações da Firebase. Por favor, aguarde 5 segundos e tente novamente.");
+                    return;
+                }
+                window.efetuarLogin('loja');
+            } else {
+                alert("Senha incorreta!");
+            }
+        }
+
+        window.logout = function () {
+            if (confirm("Deseja sair do sistema?")) {
+                localStorage.clear();
+                location.reload();
+            }
+        }
+
+        // --- CORE UI & SESSION LOGIC (OUTSIDE MODULE FOR RELIABILITY) ---
+        window.verificarSessao = function () {
+            const role = localStorage.getItem('userRole');
+            const userName = localStorage.getItem('userName');
+            console.log("Global: Verificando sessão...", role);
+            if (role) {
+                window.aplicarPermissoes(role, userName);
+                window.inicializar();
+            } else {
+                document.getElementById('loginScreen').classList.remove('hidden');
+                document.getElementById('appBody').classList.add('hidden');
+            }
+        }
+
+        window.efetuarLogin = function (role, userName = '') {
+            console.log("Global: Efetuando login...", role);
+            localStorage.setItem('userRole', role);
+            localStorage.setItem('userName', userName);
+            window.aplicarPermissoes(role, userName);
+            window.inicializar();
+        }
+
+        window.efetuarLoginEntregador = function (name) {
+            window.efetuarLogin('entregador', name);
+        }
+
+        window.aplicarPermissoes = function (role, userName) {
+            console.log("Global: Aplicando permissões...", role);
+            document.getElementById('loginScreen').classList.add('hidden');
+            document.getElementById('appBody').classList.remove('hidden');
+            document.getElementById('btnLogout').classList.remove('hidden');
+
+            // Definir atributo data-role no body para CSS
+            document.body.setAttribute('data-role', role);
+
+            const existingStyle = document.getElementById('entregadorStyle');
+            if (existingStyle) existingStyle.remove();
+
+            if (window.refreshInterval) {
+                clearInterval(window.refreshInterval);
+                window.refreshInterval = null;
+            }
+
+            if (role === 'entregador') {
+                document.getElementById('topo').classList.add('hidden');
+                document.querySelectorAll('.btn-retencao, .btn-faturamento, .btn-mapa, .btn-excel, .btn-backup, .btn-importar, #btnLocalizar').forEach(el => el.classList.add('hidden'));
+
+                // Otimização Mobile: Esconder filtros COMPLETAMENTE para o entregador
+                const searchCont = document.querySelector('.search-container');
+                if (searchCont) {
+                    searchCont.style.display = 'none';
+                }
+
+                const filterCont = document.getElementById('containerFiltroEntregador');
+                if (filterCont) {
+                    filterCont.classList.remove('hidden');
+                    filterCont.style.display = 'flex';
+                }
+                const filterSel = document.getElementById('filtroStatusEntregador');
+                if (filterSel) filterSel.value = 'pendente';
+
+                // Forçar data de hoje e limpar busca
+                const hoje = new Date().toISOString().split('T')[0];
+                const inpInicio = document.getElementById('dataInicio');
+                const inpFim = document.getElementById('dataFim');
+                const inpBusca = document.getElementById('inputBusca');
+                if (inpInicio) inpInicio.value = hoje;
+                if (inpFim) inpFim.value = hoje;
+                if (inpBusca) inpBusca.value = '';
+
+                const style = document.createElement('style');
+                style.id = 'entregadorStyle';
+                style.innerHTML = `
+                    .btn-editar, .btn-excluir, .col-retencao { display: none !important; } 
+                    .header-historico h3 { color: #6c5ce7; }
+                    /* Esconder tabela e mostrar cards para entregador */
+                    body[data-role="entregador"] #tabelaPedidos { display: none !important; }
+                    body[data-role="entregador"] #containerCardsMobile { display: flex !important; }
+                `;
+                document.head.appendChild(style);
+
+                const h3 = document.querySelector('.header-historico h3');
+                if (h3) {
+                    h3.innerHTML = `📦 Meus Pedidos (${userName}) <span id="totalPedidos" class="contador-pedidos">0</span> <small id="refreshTimer" style="font-size: 11px; color: #888; margin-left:10px; font-weight:normal;">🔄 30s</small>`;
+                }
+
+                let countdown = 30;
+                window.refreshInterval = setInterval(() => {
+                    countdown--;
+                    const timerEl = document.getElementById('refreshTimer');
+                    if (timerEl) timerEl.innerText = `🔄 ${countdown}s`;
+                    if (countdown <= 0) {
+                        countdown = 30;
+                        if (typeof window.renderizarTabelaPorData === 'function') window.renderizarTabelaPorData();
+                    }
+                }, 1000);
+
+                // Rastrear presença
+                if (typeof window.atualizarPresenca === 'function') window.atualizarPresenca(userName);
+            } else {
+                const topo = document.getElementById('topo');
+                if (topo) topo.classList.remove('hidden');
+                document.querySelectorAll('.btn-retencao, .btn-faturamento, .btn-mapa, .btn-excel, .btn-backup, .btn-importar, #btnLocalizar').forEach(el => el.classList.remove('hidden'));
+                const h3 = document.querySelector('.header-historico h3');
+                if (h3) h3.innerHTML = `📦 Histórico e Retenção <span id="totalPedidos" class="contador-pedidos">0</span>`;
+            }
+        }
+
+        window.inicializar = function () {
+            console.log("Global: Inicializando...");
+            const hoje = new Date().toISOString().split('T')[0];
+            const inicio = document.getElementById('dataInicio');
+            const fim = document.getElementById('dataFim');
+            if (inicio) inicio.value = hoje;
+            if (fim) fim.value = hoje;
+
+            if (typeof window.renderizarTabelaPorData === 'function') {
+                window.renderizarTabelaPorData();
+                if (typeof window.atualizarDatalist === 'function') window.atualizarDatalist();
+                if (typeof window.configurarEventos === 'function') window.configurarEventos();
+            } else {
+                console.warn("Firebase ainda carregando...");
+            }
+        }
+
+        // Função de Alerta Sonoro Contínuo (5 segundos)
+        async function permitirNotificacoes() {
+            if (!('Notification' in window)) return;
+            const permission = await Notification.requestPermission();
+            if (permission === 'granted') {
+                mostrarMensagemSucesso("Notificações ativadas! 🔔");
+            }
+        }
+
+        function tocarAlertaSonoro() {
+            const AudioContext = window.AudioContext || window.webkitAudioContext;
+            const audioCtx = new AudioContext();
+
+            const duracaoTotal = 5000; // 5 segundos
+            const inicioTempo = audioCtx.currentTime;
+
+            // Criar oscilador e ganho
+            const oscillator = audioCtx.createOscillator();
+            const gainNode = audioCtx.createGain();
+
+            oscillator.connect(gainNode);
+            gainNode.connect(audioCtx.destination);
+
+            oscillator.type = 'triangle'; // Som mais 'cortante' que sine
+
+            // Efeito de Sirene: Oscilar a frequência entre 500Hz e 1200Hz
+            // Fazendo ciclos de 0.5 segundos (sobe e desce)
+            for (let t = 0; t < 5; t += 0.5) {
+                oscillator.frequency.setValueAtTime(500, inicioTempo + t);
+                oscillator.frequency.exponentialRampToValueAtTime(1200, inicioTempo + t + 0.25);
+                oscillator.frequency.exponentialRampToValueAtTime(500, inicioTempo + t + 0.5);
+            }
+
+            // Volume mais alto (0.6 em vez de 0.3)
+            gainNode.gain.setValueAtTime(0.6, inicioTempo);
+
+            // Fade out suave no final dos 5 segundos
+            gainNode.gain.setValueAtTime(0.6, inicioTempo + duracaoTotal / 1000 - 0.5);
+            gainNode.gain.exponentialRampToValueAtTime(0.01, inicioTempo + duracaoTotal / 1000);
+
+            oscillator.start(inicioTempo);
+            oscillator.stop(inicioTempo + duracaoTotal / 1000);
+
+            // Disparar Notificação Browser API
+            if ('Notification' in window && Notification.permission === 'granted') {
+                navigator.serviceWorker.ready.then((registration) => {
+                    registration.showNotification('🔔 NOVO PEDIDO!', {
+                        body: 'Você tem um novo pedido atribuído. Verifique a lista!',
+                        icon: 'logo.png',
+                        vibrate: [200, 100, 200, 100, 200, 100, 200],
+                        tag: 'novo-pedido',
+                        requireInteraction: true
+                    });
+                });
+            }
+        }
+        window.permitirNotificacoes = permitirNotificacoes;
+        window.tocarAlertaSonoro = tocarAlertaSonoro;
+    </script>
+
+    <script type="module">
+        // --- FIREBASE CONFIG ---
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-app.js";
+        import { getDatabase, ref, set, get, onValue, push, remove, update, onDisconnect } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-database.js";
+
+        // Assigning Firebase functions to window so they're accessible everywhere
+        window.firebaseRef = ref;
+        window.firebaseSet = set;
+        window.firebaseGet = get;
+        window.firebaseOnValue = onValue;
+        window.firebasePush = push;
+        window.firebaseRemove = remove;
+        window.firebaseUpdate = update;
+        window.firebaseOnDisconnect = onDisconnect;
+
+        const firebaseConfig = {
+            apiKey: "AIzaSyB-4XspbY5GalueBG8JGUJ7BfdQvPh8d1c",
+            authDomain: "canoas-gas.firebaseapp.com",
+            databaseURL: "https://canoas-gas-default-rtdb.firebaseio.com",
+            projectId: "canoas-gas",
+            storageBucket: "canoas-gas.firebasestorage.app",
+            messagingSenderId: "657432003828",
+            appId: "1:657432003828:web:40c6eca9096896f955caa1",
+            measurementId: "G-3SMNWNELJ5"
+        };
+
+        const app = initializeApp(firebaseConfig);
+        const remoteDb = getDatabase(app);
+        window.remoteDb = remoteDb; // Make it global for easier access
+
+        // Declarations
+        let db;
+        window.todosPedidosFirebase = window.todosPedidosFirebase || [];
+        window.pedidosFiltradosGlobal = window.pedidosFiltradosGlobal || [];
+        // window.refreshInterval removed to avoid overwriting during login transition
+        let ultimoContagemPendentes = -1;
+        const DB_NAME = "CanoasGasDB";
+        const STORE_NAME = "pedidos";
+
+        // Assigning internal functions to window
+        window.renderizarTabelaPorData = renderizarTabelaPorData;
+        window.atualizarDatalist = atualizarDatalist;
+        window.configurarEventos = configurarEventos;
+        window.iniciarEscutaTempoReal = iniciarEscutaTempoReal;
+
+        console.log("Modulo Firebase: Carregando...");
+
+        // ============================================================================
+        // LÓGICA DE DADOS (IndexedDB & Firebase)
+        // ============================================================================
+
+        async function exportarParaNuvem() {
+            if (!confirm("Deseja salvar todo o histórico local na nuvem?")) return;
+
+            mostrarCarregando(true);
+            try {
+                const pedidos = await getAllPedidos();
+                await set(ref(remoteDb, 'backup_pedidos'), pedidos);
+                mostrarMensagemSucesso("Backup realizado na nuvem! ☁️");
+            } catch (error) {
+                console.error(error);
+                alert("Erro ao salvar na nuvem: " + error.message);
+            } finally {
+                mostrarCarregando(false);
+            }
+        }
+
+        async function importarDaNuvem() {
+            if (!confirm("Deseja substituir/mesclar os dados locais com os da nuvem?")) return;
+
+            mostrarCarregando(true);
+            try {
+                const snapshot = await get(ref(remoteDb, 'backup_pedidos'));
+                if (snapshot.exists()) {
+                    const pedidosNuvem = snapshot.val();
+                    const pedidosLocais = await getAllPedidos();
+
+                    const chavesLocais = new Set(pedidosLocais.map(p => gerarChaveUnica(p)));
+
+                    const tx = db.transaction([STORE_NAME], "readwrite");
+                    const store = tx.objectStore(STORE_NAME);
+
+                    let novos = 0;
+                    pedidosNuvem.forEach(p => {
+                        if (!chavesLocais.has(gerarChaveUnica(p))) {
+                            const pNovo = { ...p };
+                            delete pNovo.id;
+                            store.add(pNovo);
+                            novos++;
+                        }
+                    });
+
+                    tx.oncomplete = () => {
+                        renderizarTabelaPorData();
+                        atualizarDatalist();
+                        alert(`${novos} novos pedidos importados! 🔄`);
+                    };
+                } else {
+                    alert("Nenhum backup encontrado na nuvem.");
+                }
+            } catch (error) {
+                console.error(error);
+                alert("Erro ao baixar dados da nuvem.");
+            } finally {
+                mostrarCarregando(false);
+            }
+        }
+
+        function gerarChaveUnica(p) {
+            return `${(p.data || '').trim()}-${(p.cliente || '').trim()}-${(p.endereco || '').trim()}`.toLowerCase();
+        }
+
+        function iniciarEscutaTempoReal() {
+            const pedidosRef = ref(remoteDb, 'pedidos_realtime');
+            onValue(pedidosRef, (snapshot) => {
+                const data = snapshot.val();
+                todosPedidosFirebase = [];
+                if (data) {
+                    // Converter objeto do Firebase em array com IDs
+                    Object.keys(data).forEach(key => {
+                        todosPedidosFirebase.push({
+                            id: key,
+                            ...data[key]
+                        });
+                    });
+                }
+                console.log("🔥 Firebase: Dados atualizados. Total de pedidos:", todosPedidosFirebase.length);
+                console.log("🔥 Firebase: Primeiros 3 pedidos:", todosPedidosFirebase.slice(0, 3));
+                renderizarTabelaPorData();
+                atualizarDatalist();
+            });
+        }
+
+        function getAllPedidos() {
+            return new Promise((resolve, reject) => {
+                const tx = db.transaction([STORE_NAME], "readonly");
+                const store = tx.objectStore(STORE_NAME);
+                const req = store.getAll();
+                req.onsuccess = () => resolve(req.result);
+                req.onerror = () => reject(req.error);
+            });
+        }
+
+        // ============================================================================
+        // LÓGICA DE UI E DOM
+        // ============================================================================
+
+        // inicializarDatas duplicada removida
+
+        function renderizarTabelaPorData() {
+            const corpoTabela = document.getElementById('corpoTabela');
+            const cabecalhoTabela = document.querySelector('#tabelaPedidos thead tr');
+            const role = localStorage.getItem('userRole');
+            const userName = localStorage.getItem('userName');
+
+            console.log("📊 RENDERIZAR: Iniciando renderização");
+            console.log("📊 Role:", role, "| UserName:", userName);
+
+            if (role === 'entregador' && cabecalhoTabela) {
+                cabecalhoTabela.innerHTML = `<th>Cliente</th><th>Produto</th><th>Endereço</th><th>Valor</th><th>Pagamento</th><th>Status Entrega</th><th class="no-excel">Ações</th>`;
+            } else if (cabecalhoTabela) {
+                cabecalhoTabela.innerHTML = `<th>Data/Hora</th><th>Cliente</th><th>Telefone</th><th>Canal</th><th>Produto</th><th>🛵 Entregador</th><th>Endereço</th><th>Valor</th><th class="col-retencao">Duração</th><th class="col-retencao">Status</th><th>Status Entrega</th><th>Pagamento</th><th class="no-excel">Ações</th>`;
+            }
+
+            corpoTabela.innerHTML = '';
+            const containerCards = document.getElementById('containerCardsMobile');
+            if (containerCards) containerCards.innerHTML = '';
+
+            const busca = document.getElementById('inputBusca').value.toUpperCase();
+            const dataInicioFiltro = new Date(document.getElementById('dataInicio').value + 'T00:00:00');
+            const dataFimFiltro = new Date(document.getElementById('dataFim').value + 'T23:59:59');
+
+            console.log("📊 Filtros de data:", document.getElementById('dataInicio').value, "até", document.getElementById('dataFim').value);
+
+            // Usar dados do Firebase em tempo real em vez de IndexedDB
+            const pedidos = window.todosPedidosFirebase;
+            console.log("📊 Total de pedidos no Firebase:", pedidos.length);
+
+            const processarData = (str) => {
+                try {
+                    const [dataPart, horaPart] = str.split(/[\s,]+/);
+                    const [d, m, y] = dataPart.split('/');
+                    return new Date(`${y}-${m}-${d}T${horaPart || '00:00:00'}`);
+                } catch (e) {
+                    return new Date(0);
+                }
+            };
+
+            const pedidosFiltradosGlobalLocal = pedidos.filter(p => {
+                const dataPedido = processarData(p.data);
+                const bateData = dataPedido >= dataInicioFiltro && dataPedido <= dataFimFiltro;
+
+                // Filtro por Entregador (Perfil Pessoal) - VERIFICAR PRIMEIRO
+                if (localStorage.getItem('userRole') === 'entregador') {
+                    const loggedName = (localStorage.getItem('userName') || '').trim().toUpperCase();
+                    const entregadorPedido = (p.entregador || '').trim().toUpperCase();
+
+                    console.log("🔍 Verificando pedido:", {
+                        cliente: p.cliente,
+                        entregadorPedido: entregadorPedido,
+                        loggedName: loggedName,
+                        match: entregadorPedido === loggedName,
+                        statusEntrega: p.statusEntrega
+                    });
+
+                    // Se não é pedido deste entregador, filtrar fora
+                    if (entregadorPedido !== loggedName) return false;
+
+                    const statusFiltro = document.getElementById('filtroStatusEntregador')?.value || 'pendente';
+                    const isPendente = !p.statusEntrega || p.statusEntrega === 'Pendente';
+
+                    console.log("✅ Pedido do entregador! Status:", isPendente ? 'PENDENTE' : 'CONCLUÍDO', "| Filtro:", statusFiltro);
+
+                    // Filtrar por status
+                    if (statusFiltro === 'pendente' && !isPendente) return false;
+                    if (statusFiltro === 'concluido' && isPendente) return false;
+
+                    // Para pedidos PENDENTES, mostrar SEMPRE (independente da data)
+                    // Para pedidos CONCLUÍDOS, aplicar filtro de data
+                    if (!isPendente && !bateData) return false;
+
+                    // Aplicar busca se houver
+                    if (busca) {
+                        const texto = [
+                            p.cliente,
+                            p.telefone,
+                            p.endereco,
+                            p.canalVenda,
+                            p.entregador,
+                            p.produto
+                        ].join(' ').toUpperCase();
+                        return texto.includes(busca);
+                    }
+
+                    return true;
+                }
+
+                // Para LOJA: aplicar filtro de data normalmente
+                if (!bateData) return false;
+
+                if (!busca) return true;
+
+                const texto = [
+                    p.cliente,
+                    p.telefone,
+                    p.endereco,
+                    p.canalVenda,
+                    p.entregador,
+                    p.produto
+                ].join(' ').toUpperCase();
+
+                return texto.includes(busca);
+            });
+
+            console.log("📊 Pedidos após filtro:", pedidosFiltradosGlobalLocal.length);
+
+            // Atualizar variável global de filtros para faturamento
+            window.pedidosFiltradosGlobal = pedidosFiltradosGlobalLocal;
+
+            const filteredAndSorted = pedidosFiltradosGlobalLocal.sort((a, b) => processarData(b.data) - processarData(a.data));
+
+            const pendentes = filteredAndSorted.filter(p => !p.statusEntrega || p.statusEntrega === 'Pendente');
+            const finalizados = filteredAndSorted.filter(p => p.statusEntrega && p.statusEntrega !== 'Pendente');
+
+            // Lógica de Alerta para Entregador
+            if (localStorage.getItem('userRole') === 'entregador') {
+                const contagemAtual = pendentes.length;
+                if (ultimoContagemPendentes !== -1 && contagemAtual > ultimoContagemPendentes) {
+                    tocarAlertaSonoro();
+                    window.mostrarMensagemSucesso("🔔 NOVO PEDIDO ATRIBUÍDO A VOCÊ!");
+                }
+                ultimoContagemPendentes = contagemAtual;
+            }
+
+            const criarCabecalho = (texto) => {
+                const tr = document.createElement('tr');
+                tr.className = 'row-categoria';
+                tr.style.background = '#f1f2f6';
+                tr.style.color = 'var(--primary-color)';
+                tr.style.fontWeight = 'bold';
+                tr.style.textAlign = 'center';
+                const td = document.createElement('td');
+                const isEntregador = localStorage.getItem('userRole') === 'entregador';
+                td.colSpan = isEntregador ? 7 : 13;
+                td.style.padding = '12px';
+                td.style.borderBottom = '2px solid var(--primary-color)';
+                td.innerHTML = texto;
+                tr.appendChild(td);
+                return tr;
+            };
+
+            if (pendentes.length > 0) {
+                corpoTabela.appendChild(criarCabecalho('🚚 PEDIDOS PENDENTES'));
+                console.log("📦 Renderizando", pendentes.length, "pedidos pendentes");
+                console.log("📦 Role:", role, "| Container Cards:", containerCards);
+                pendentes.forEach((p, index) => {
+                    corpoTabela.appendChild(criarLinhaTabela(p));
+                    if (role === 'entregador' && containerCards) {
+                        const card = criarCardPedido(p);
+                        console.log("📦 Card criado para:", p.cliente, "| Card:", card);
+                        containerCards.appendChild(card);
+                        console.log("📦 Card", index + 1, "adicionado ao container");
+                    }
+                });
+                console.log("📦 Total de cards no container:", containerCards?.children.length);
+            }
+
+            if (finalizados.length > 0) {
+                corpoTabela.appendChild(criarCabecalho('✅ PEDIDOS FINALIZADOS'));
+                console.log("✅ Renderizando", finalizados.length, "pedidos finalizados");
+                finalizados.forEach((p, index) => {
+                    corpoTabela.appendChild(criarLinhaTabela(p));
+                    if (role === 'entregador' && containerCards) {
+                        const card = criarCardPedido(p);
+                        console.log("✅ Card criado para:", p.cliente);
+                        containerCards.appendChild(card);
+                    }
+                });
+                console.log("✅ Total de cards no container:", containerCards?.children.length);
+            }
+
+            document.getElementById('totalPedidos').innerText = filteredAndSorted.length;
+        }
+
+        function criarCardPedido(p) {
+            const card = document.createElement('div');
+            card.className = 'pedido-card';
+
+            const statusEntrega = p.statusEntrega || 'Pendente';
+            const statusClass = `status-${statusEntrega.toLowerCase().replace('í', 'i')}`;
+
+            // Calcular tempo de espera para a cor lateral
+            let corLateral = 'var(--primary-color)';
+            let tempoTexto = '';
+
+            if (statusEntrega === 'Pendente') {
+                const processarDataLocal = (str) => {
+                    try {
+                        const [dataPart, horaPart] = str.split(/[\s,]+/);
+                        const [d, m, y] = dataPart.split('/');
+                        return new Date(`${y}-${m}-${d}T${horaPart || '00:00:00'}`);
+                    } catch (e) { return new Date(); }
+                };
+
+                const dataPedido = processarDataLocal(p.data);
+                const agora = new Date();
+                const diffMs = agora - dataPedido;
+                const diffMin = Math.floor(diffMs / (1000 * 60));
+
+                if (diffMin <= 30) {
+                    corLateral = '#2ecc71'; // Verde
+                } else if (diffMin <= 59) {
+                    corLateral = '#f1c40f'; // Amarelo
+                } else {
+                    corLateral = '#e74c3c'; // Vermelho
+                }
+                tempoTexto = `<span style="font-size: 11px; color: ${corLateral}; font-weight: bold; margin-left: 5px;">(Há ${diffMin} min)</span>`;
+            }
+
+            card.style.borderLeft = `4px solid ${corLateral}`;
+
+            // Encurtar endereço se for muito longo
+            const enderecoResumido = (p.endereco || '-').length > 50
+                ? (p.endereco || '-').substring(0, 50) + '...'
+                : (p.endereco || '-');
+
+            // Pegar referência das informações
+            const referencia = p.informacoes || 'Sem referência';
+            const referenciaResumida = referencia.length > 40
+                ? referencia.substring(0, 40) + '...'
+                : referencia;
+
+            card.innerHTML = `
+                <div class="pedido-card-header">
+                    <div class="pedido-card-cliente">👤 ${p.cliente} ${tempoTexto}</div>
+                    <div class="pedido-card-valor">R$ ${p.valor}</div>
+                </div>
+                <div class="pedido-card-info">
+                    <div class="pedido-card-row">
+                        <span class="pedido-card-icon">📍</span>
+                        <span class="pedido-card-value pedido-card-endereco">${enderecoResumido}</span>
+                    </div>
+                    <div class="pedido-card-row">
+                        <span class="pedido-card-icon">📝</span>
+                        <span class="pedido-card-value pedido-card-referencia">${referenciaResumida}</span>
+                    </div>
+                    <div class="pedido-card-row">
+                        <span class="pedido-card-icon">📦</span>
+                        <span class="pedido-card-value">${p.produto}</span>
+                    </div>
+                </div>
+                <div class="pedido-card-footer">
+                    <span class="badge-status ${statusClass}">${statusEntrega}</span>
+                    <span class="pedido-card-tap-hint">👆 Toque para ver detalhes</span>
+                </div>
+            `;
+
+            // Tornar o card inteiro clicável
+            card.style.cursor = 'pointer';
+            card.onclick = () => {
+                window.mostrarDetalhesPedido(p);
+            };
+
+            return card;
+        }
+
+        // Função para mostrar detalhes do pedido no modal
+        window.mostrarDetalhesPedido = function (pedido) {
+            console.log("📋 Abrindo detalhes do pedido:", pedido);
+
+            const modal = document.getElementById('modalPedidoDetalhes');
+            const detalhesConteudo = document.getElementById('detalhesConteudo');
+
+            if (!modal || !detalhesConteudo) {
+                console.error("❌ Modal ou container de detalhes não encontrado!");
+                return;
+            }
+
+            // Preencher o conteúdo do modal
+            detalhesConteudo.innerHTML = `
+                <div style="padding: 10px 0;">
+                    <div style="margin-bottom: 15px; padding: 12px; background: #f8f9fa; border-radius: 8px;">
+                        <h4 style="margin: 0 0 10px 0; color: var(--primary-color);">👤 Cliente</h4>
+                        <p style="margin: 5px 0;"><strong>Nome:</strong> ${pedido.cliente}</p>
+                        <p style="margin: 5px 0;"><strong>Telefone:</strong> ${pedido.telefone || '-'}</p>
+                    </div>
+
+                    <div style="margin-bottom: 15px; padding: 12px; background: #f8f9fa; border-radius: 8px;">
+                        <h4 style="margin: 0 0 10px 0; color: var(--primary-color);">📍 Entrega</h4>
+                        <p style="margin: 5px 0;"><strong>Endereço:</strong> ${pedido.endereco || '-'}</p>
+                        <p style="margin: 5px 0;"><strong>Informações:</strong> ${pedido.informacoes || 'Sem informações adicionais'}</p>
+                    </div>
+
+                    <div style="margin-bottom: 15px; padding: 12px; background: #f8f9fa; border-radius: 8px;">
+                        <h4 style="margin: 0 0 10px 0; color: var(--primary-color);">📦 Pedido</h4>
+                        <p style="margin: 5px 0;"><strong>Produto:</strong> ${pedido.produto}</p>
+                        <p style="margin: 5px 0;"><strong>Valor:</strong> R$ ${pedido.valor}</p>
+                        <p style="margin: 5px 0;"><strong>Pagamento:</strong> ${pedido.pagamento || '-'}</p>
+                        <p style="margin: 5px 0;"><strong>Data/Hora:</strong> ${pedido.data || '-'}</p>
+                    </div>
+                </div>
+            `;
+
+            // Mostrar o modal
+            modal.style.display = 'block';
+
+            // Configurar botões de ação (se ainda não configurados)
+            const btnConcluir = document.getElementById('btnConcluirEntrega');
+            const btnCancelar = document.getElementById('btnCancelarEntrega');
+
+            if (btnConcluir) {
+                btnConcluir.onclick = () => {
+                    abrirModalFinalizacao(pedido);
+                };
+            }
+
+            if (btnCancelar) {
+                btnCancelar.onclick = () => {
+                    if (confirm('Deseja realmente cancelar esta entrega?')) {
+                        cancelarEntrega(pedido);
+                    }
+                };
+            }
+        };
+
+        function criarLinhaTabela(p) {
+            const infoStatus = calcularStatusRetencao(p.data, p.duracaoGas);
+            const tr = document.createElement("tr");
+            if (infoStatus.classe) tr.className = infoStatus.classe;
+
+            const hTd = (text, isHtml = false) => {
+                const td = document.createElement('td');
+                if (isHtml) td.innerHTML = text;
+                else td.textContent = text;
+                return td;
+            };
+
+            const isEntregador = localStorage.getItem('userRole') === 'entregador';
+
+            if (isEntregador) {
+                // Colunas específicas: Cliente / Produto / Endereço / Valor / Pagamento / Status Entrega / Ações
+                tr.appendChild(hTd(p.cliente));
+                tr.appendChild(hTd(p.produto));
+                const tdEndereco = hTd(p.endereco || '-');
+                tdEndereco.style.fontSize = '12px';
+                tr.appendChild(tdEndereco);
+                tr.appendChild(hTd(`R$ ${p.valor}`));
+                tr.appendChild(hTd(p.pagamento || '-'));
+                const statusEntrega = p.statusEntrega || 'Pendente';
+                tr.appendChild(hTd(`<span class="badge-status status-${statusEntrega.toLowerCase()}">${statusEntrega}</span>`, true));
+            } else {
+                tr.appendChild(hTd(p.data));
+                tr.appendChild(hTd(p.cliente));
+                tr.appendChild(hTd(p.telefone));
+                tr.appendChild(hTd(p.canalVenda || '-'));
+                tr.appendChild(hTd(p.produto));
+
+                const tdEntregador = hTd(p.entregador || '-');
+                tdEntregador.style.fontWeight = 'bold';
+                tr.appendChild(tdEntregador);
+
+                const tdEndereco = hTd('');
+                tdEndereco.textContent = p.endereco ? p.endereco.substring(0, 30) + (p.endereco.length > 30 ? '...' : '') : '';
+                tdEndereco.title = p.endereco || '';
+                tr.appendChild(tdEndereco);
+
+                tr.appendChild(hTd(`R$ ${p.valor}`));
+
+                const tdDuracao = hTd(p.duracaoGas ? p.duracaoGas + ' d' : '-');
+                tdDuracao.className = 'col-retencao';
+                tr.appendChild(tdDuracao);
+
+                const tdRetencao = hTd(infoStatus.texto);
+                tdRetencao.className = 'col-retencao';
+                tr.appendChild(tdRetencao);
+
+                const statusEntrega = p.statusEntrega || 'Pendente';
+                tr.appendChild(hTd(`<span class="badge-status status-${statusEntrega.toLowerCase()}">${statusEntrega}</span>`, true));
+                tr.appendChild(hTd(p.pagamento || '-'));
+            }
+
+            const tdAcoes = document.createElement('td');
+            tdAcoes.className = "no-excel col-acoes";
+
+            const criarBotao = (emoji, title, cls, onClick) => {
+                const btn = document.createElement('button');
+                btn.textContent = emoji;
+                btn.title = title;
+                btn.className = cls;
+                btn.onclick = (e) => { e.stopPropagation(); onClick(p); };
+                return btn;
+            };
+
+
+
+            if (isEntregador) {
+                const btnDetalhes = document.createElement('button');
+                btnDetalhes.innerHTML = "📋 Ver Detalhes";
+                btnDetalhes.className = "btn-gerar"; // Reusando estilo de botão primário
+                btnDetalhes.style.width = "auto";
+                btnDetalhes.style.minWidth = "unset";
+                btnDetalhes.style.padding = "6px 12px";
+                btnDetalhes.onclick = () => window.mostrarDetalhesPedido(p);
+                tdAcoes.appendChild(btnDetalhes);
+            } else {
+                tdAcoes.appendChild(criarBotao('🛢️', 'Lembrete Recompra', 'btn-recompra', () => copiarMensagemRecompra(p)));
+                tdAcoes.appendChild(criarBotao('💬', 'Copiar Mensagem Original', 'btn-re-copiar', () => window.copiarTextoParaClipboard(p.msgGerada)));
+                tdAcoes.appendChild(criarBotao('✏️', 'Editar Pedido', 'btn-editar', () => carregarParaEdicao(p)));
+                tdAcoes.appendChild(criarBotao('X', 'Excluir Pedido', 'btn-excluir', () => excluirPedido(p.id)));
+            }
+
+            tr.appendChild(tdAcoes);
+            return tr;
+        }
+
+        function calcularStatusRetencao(dataCompraStr, duracao) {
+            if (!duracao || duracao <= 0) return { texto: "-", classe: "" };
+
+            try {
+                const [dataPart] = dataCompraStr.split(/[\s,]+/);
+                const [d, m, y] = dataPart.split('/');
+                const dataCompra = new Date(`${y}-${m}-${d}`);
+                const hoje = new Date();
+                hoje.setHours(0, 0, 0, 0);
+
+                const diffTime = Math.abs(hoje - dataCompra);
+                const diasPassados = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
+                const diasRestantes = duracao - diasPassados;
+
+                if (diasRestantes <= 0) return { texto: "⚠️", classe: "status-vencido" };
+                if (diasRestantes <= 3) return { texto: "⏳", classe: "status-vencendo" };
+                return { texto: "✅", classe: "" };
+            } catch (e) {
+                return { texto: "?", classe: "" };
+            }
+        }
+
+        // ============================================================================
+        // OPERAÇÕES DE PEDIDO (CRUD)
+        // ============================================================================
+
+        function gerarPedido() {
+            const $ = (id) => document.getElementById(id).value;
+            const nome = $('nome').trim();
+            const endereco = $('endereco').trim();
+            const valor = $('valor').trim();
+
+            if (!nome || !endereco || !valor) {
+                alert("Campos obrigatórios: Nome, Endereço e Valor.");
+                return;
+            }
+
+            const canalVenda = $('canalVenda');
+            const isPortaria = canalVenda === 'PORTARIA' || canalVenda === 'GAS DO POVO PORTARIA';
+
+            const dados = {
+                data: new Date().toLocaleString('pt-BR'),
+                cliente: nome,
+                telefone: $('telefone') || "Não informado",
+                canalVenda: canalVenda,
+                produto: $('produto'),
+                endereco: endereco,
+                informacoes: $('informacoes'),
+                entregador: isPortaria ? 'PORTARIA' : $('entregador'),
+                pagamento: $('pagamento'),
+                valor: valor,
+                duracaoGas: $('duracaoGas'),
+                statusEntrega: isPortaria ? 'Concluída' : 'Pendente'
+            };
+
+            const linkWaze = "https://waze.com/ul?q=" + encodeURIComponent(dados.endereco);
+            const textoEntregador = `ORDEM DE ENTREGA\n\n🛵 Entregador: ${dados.entregador}\n-------------------------------\n👤 Cliente: ${dados.cliente}\n🛒 Canal: ${dados.canalVenda}\n📞 Tel: ${dados.telefone}\n🚚 Endereço: ${dados.endereco}\n📦 Produto: ${dados.produto}\n📝 Info: ${dados.informacoes}\n💳 Pagamento: ${dados.pagamento}\n💵 Valor: R$ ${dados.valor}\n-------------------------------\n\n📍 Waze: ${linkWaze}`;
+            const textoCliente = `Olá, ${dados.cliente}! 👋\n\nSeu pedido de gás ou água, via ${dados.canalVenda}, está sendo processado!\n\n🛵 Entregador: ${dados.entregador}\n-------------------------------\n\n👤 Cliente: ${dados.cliente}\n📞 Tel: ${dados.telefone}\n🚚 Endereço: ${dados.endereco}\n📦 Produto: ${dados.produto}\n📝 Info: ${dados.informacoes}\n💳 Pagamento: ${dados.pagamento}\n💵 Valor: R$ ${dados.valor}\n\nContato da revenda: 31-98255 7807 \n-------------------------------\n\nO tempo da entrega aproximado de 35 minutos.\n\nCanoas gás agradece!`;
+
+            dados.msgGerada = textoCliente;
+
+            // Salvar no Firebase (Fonte de Verdade Real-time)
+            push(ref(remoteDb, 'pedidos_realtime'), dados).then((snapshot) => {
+                window.ULTIMO_PEDIDO_ID_FIREBASE = snapshot.key;
+            });
+
+            // Opcional: Manter no IndexedDB como log local
+            const tx = db.transaction([STORE_NAME], "readwrite");
+            const request = tx.objectStore(STORE_NAME).add(dados);
+
+            request.onsuccess = (e) => {
+                window.ULTIMO_PEDIDO_ID = e.target.result;
+            };
+
+            tx.oncomplete = () => {
+                const setTxt = (id, txt) => { const el = document.getElementById(id); el.innerText = txt; el.style.display = 'block'; }
+                setTxt('resultado', textoEntregador);
+                setTxt('msgCliente', textoCliente);
+                document.querySelectorAll('.secao-titulo, .btn-copiar').forEach(el => el.style.display = 'block');
+                // renderizarTabelaPorData será chamado automaticamente pelo listener onValue
+                atualizarDatalist();
+                document.getElementById('topo').scrollIntoView({ behavior: 'smooth' });
+            };
+        }
+
+        function excluirPedido(id) {
+            if (confirm("Tem certeza que deseja excluir este pedido?")) {
+                // Se o ID for string (Firebase push ID), deleta do Firebase
+                if (typeof id === 'string') {
+                    remove(ref(remoteDb, 'pedidos_realtime/' + id));
+                } else {
+                    // Se for número (ID local legado), deleta do local
+                    const tx = db.transaction([STORE_NAME], "readwrite");
+                    tx.objectStore(STORE_NAME).delete(id);
+                    tx.oncomplete = () => renderizarTabelaPorData();
+                }
+            }
+        }
+
+        function carregarParaEdicao(p) {
+            window.ULTIMO_PEDIDO_ID_FIREBASE = p.id;
+            const setVal = (id, val) => { if (document.getElementById(id)) document.getElementById(id).value = val || ''; }
+            setVal('nome', p.cliente);
+            setVal('telefone', p.telefone);
+            setVal('endereco', p.endereco);
+            setVal('produto', p.produto);
+            setVal('valor', p.valor);
+            setVal('duracaoGas', p.duracaoGas);
+            setVal('pagamento', p.pagamento);
+            setVal('canalVenda', p.canalVenda);
+            setVal('entregador', p.entregador);
+            setVal('informacoes', p.informacoes);
+            document.getElementById('topo').scrollIntoView({ behavior: 'smooth' });
+        }
+
+        function atualizarDatalist() {
+            const listNomes = document.getElementById('listaClientes');
+            const listTels = document.getElementById('listaTelefones');
+            listNomes.innerHTML = ''; listTels.innerHTML = '';
+
+            const nomes = new Set(); const tels = new Set();
+            todosPedidosFirebase.forEach(p => {
+                if (p.cliente) nomes.add(p.cliente.trim().toUpperCase());
+                if (p.telefone) tels.add(p.telefone.trim());
+            });
+
+            nomes.forEach(n => { const opt = document.createElement('option'); opt.value = n; listNomes.appendChild(opt); });
+            tels.forEach(t => { const opt = document.createElement('option'); opt.value = t; listTels.appendChild(opt); });
+        }
+
+        // ============================================================================
+        // UTILITÁRIOS E HELPERS
+        // ============================================================================
+
+        window.copiarTextoParaClipboard = function (texto) {
+            if (!texto) return;
+            navigator.clipboard.writeText(texto).then(() => { mostrarMensagemSucesso("Texto copiado! ✅"); })
+                .catch(err => { console.error("Erro ao copiar", err); alert("Não foi possível copiar automaticamente."); });
+        }
+
+        function copiarMensagemRecompra(p) {
+            const dataSomente = p.data.split(' ')[0];
+            const msg = `Olá, ${p.cliente}! 😊\n\nPassando para lembrar que o seu gás pode estar acabando. 🕒\nSua última compra foi em: ${dataSomente}.\n\nPara não ficar na mão, é só responder essa mensagem que entregamos rapidinho! 🔥\n\n*Canoas Gás*`;
+            copiarTextoParaClipboard(msg);
+        }
+
+        function mascaraMoeda(campo) {
+            let valor = campo.value.replace(/\D/g, "");
+            valor = (valor / 100).toFixed(2) + "";
+            valor = valor.replace(".", ",");
+            valor = valor.replace(/(\d)(?=(\d{3})+(?!\d))/g, "$1.");
+            campo.value = valor;
+        }
+
+        function mascaraTelefone(campo) {
+            let valor = campo.value.replace(/\D/g, "");
+            if (valor.length > 0) valor = "(" + valor;
+            if (valor.length > 3) valor = valor.slice(0, 3) + ") " + valor.slice(3);
+            if (valor.length > 10) valor = valor.slice(0, 10) + "-" + valor.slice(10, 15);
+            else if (valor.length > 9) valor = valor.slice(0, 9) + "-" + valor.slice(9);
+            campo.value = valor;
+            if (valor.length >= 14) { buscarUltimoPedidoPorTelefone(valor); }
+        }
+
+        function buscarUltimoPedidoPorTelefone(tel) {
+            const ultimo = [...todosPedidosFirebase].reverse().find(p => p.telefone === tel);
+            if (ultimo) {
+                carregarParaEdicao(ultimo);
+                window.mostrarMensagemSucesso("Dados do cliente encontrados! 🔍");
+            }
+        }
+
+        window.mostrarMensagemSucesso = function (txt) {
+            const msg = document.getElementById('msgCopiado'); msg.innerText = txt || "Sucesso! ✅"; msg.style.display = 'block';
+            setTimeout(() => { msg.style.display = 'none'; }, 3000);
+        }
+
+        function mostrarCarregando(show) {
+            const btn = document.getElementById('btnGerar');
+            if (show) {
+                btn.dataset.originalText = btn.innerText; btn.innerText = "Processando... ⏳"; btn.disabled = true; document.body.style.cursor = 'wait';
+            } else {
+                if (btn.dataset.originalText) btn.innerText = btn.dataset.originalText; btn.disabled = false; document.body.style.cursor = 'default';
+            }
+        }
+
+        // ============================================================================
+        // CONFIGURAÇÃO DE EVENTOS
+        // ============================================================================
+        window.mostrarDetalhesPedido = function (p) {
+            const modal = document.getElementById('modalPedidoDetalhes');
+            const conteudo = document.getElementById('detalhesConteudo');
+
+            const linkWaze = "https://waze.com/ul?q=" + encodeURIComponent(p.endereco);
+
+            conteudo.innerHTML = `
+                    <div class="detalhe-item">
+                        <div class="detalhe-label">CLIENTE</div>
+                        <div class="detalhe-valor">${p.cliente}</div>
+                    </div>
+                    <div class="detalhe-item">
+                        <div class="detalhe-label">TELEFONE</div>
+                        <div class="detalhe-valor">${p.telefone}</div>
+                    </div>
+                    <div class="detalhe-item">
+                        <div class="detalhe-label">CANAL DE VENDA</div>
+                        <div class="detalhe-valor">${p.canalVenda || '-'}</div>
+                    </div>
+                    <div class="detalhe-item">
+                        <div class="detalhe-label">ENDEREÇO</div>
+                        <div class="detalhe-valor">${p.endereco}</div>
+                    </div>
+                    <div class="detalhe-item">
+                        <div class="detalhe-label">PRODUTO</div>
+                        <div class="detalhe-valor">${p.produto}</div>
+                    </div>
+                    <div class="detalhe-item">
+                        <div class="detalhe-label">VALOR</div>
+                        <div class="detalhe-valor">R$ ${p.valor}</div>
+                    </div>
+                    <div class="detalhe-item">
+                        <div class="detalhe-label">PAGAMENTO</div>
+                        <div class="detalhe-valor">${p.pagamento}</div>
+                    </div>
+                    <div class="detalhe-item">
+                        <div class="detalhe-label">INFORMAÇÕES</div>
+                        <div class="detalhe-valor">${p.informacoes || '-'}</div>
+                    </div>
+                    <button class="btn-waze" onclick="window.open('${linkWaze}', '_blank')">📍 ABRIR NO WAZE</button>
+                `;
+
+            // Configurar botões de ação e visibilidade
+            const footer = document.querySelector('#modalPedidoDetalhes .actions-footer');
+            if (footer) {
+                if (p.statusEntrega === 'Concluída' || p.statusEntrega === 'Cancelada') {
+                    footer.style.display = 'none';
+                } else {
+                    footer.style.display = 'flex';
+                    document.getElementById('btnConcluirEntrega').onclick = () => window.concluirEntrega(p);
+                    document.getElementById('btnCancelarEntrega').onclick = () => window.cancelarEntrega(p);
+                }
+            }
+
+            modal.style.display = 'block';
+        }
+
+        window.concluirEntrega = function (p) {
+            document.getElementById('pagamentoFinalizar').value = p.pagamento;
+            document.getElementById('obsFinalizar').value = "";
+            document.getElementById('modalFinalizarEntrega').style.display = 'block';
+
+            document.getElementById('btnConfirmarFinalizacao').onclick = () => window.confirmarFinalizacao(p.id);
+        }
+
+        window.confirmarFinalizacao = function (pId) {
+            const btn = document.getElementById('btnConfirmarFinalizacao');
+            if (btn) {
+                btn.disabled = true;
+                btn.innerText = "Finalizado... ✅";
+            }
+            const pagamento = document.getElementById('pagamentoFinalizar').value;
+            const obs = document.getElementById('obsFinalizar').value.trim();
+
+            const atualizarDados = {
+                statusEntrega: 'Concluída',
+                pagamento: pagamento
+            };
+
+            if (obs) {
+                // Adicionaremos a observação às informações existentes se possível
+                const pOriginal = todosPedidosFirebase.find(x => x.id === pId);
+                if (pOriginal) {
+                    atualizarDados.informacoes = (pOriginal.informacoes ? pOriginal.informacoes + "\n" : "") + "Obs Entrega: " + obs;
+                }
+            }
+
+            // Atualizar no Firebase
+            update(ref(remoteDb, 'pedidos_realtime/' + pId), atualizarDados).then(() => {
+                document.getElementById('modalFinalizarEntrega').style.display = 'none';
+                document.getElementById('modalPedidoDetalhes').style.display = 'none';
+                window.mostrarMensagemSucesso("Entrega concluída! ✅");
+
+                // Reabilitar botão
+                if (btn) {
+                    btn.disabled = false;
+                    btn.innerText = "CONFIRMAR";
+                }
+            }).catch((error) => {
+                console.error("Erro ao finalizar entrega:", error);
+                alert("Erro ao finalizar entrega. Verifique sua conexão e tente novamente.");
+
+                // Reabilitar botão em caso de erro
+                if (btn) {
+                    btn.disabled = false;
+                    btn.innerText = "CONFIRMAR";
+                }
+            });
+        }
+
+        window.cancelarEntrega = function (p) {
+            if (!confirm(`Deseja cancelar a entrega de ${p.cliente}?`)) return;
+
+            // Atualizar no Firebase
+            update(ref(remoteDb, 'pedidos_realtime/' + p.id), { statusEntrega: 'Cancelada' }).then(() => {
+                document.getElementById('modalPedidoDetalhes').style.display = 'none';
+                window.mostrarMensagemSucesso("Entrega cancelada.");
+            });
+        }
+
+        function configurarEventos() {
+            document.getElementById('btnGerar').addEventListener('click', gerarPedido);
+            document.getElementById('btnLocalizar').addEventListener('click', window.localizarEntregadores);
+            const inpValor = document.getElementById('valor'); inpValor.addEventListener('input', () => mascaraMoeda(inpValor));
+            const inpTel = document.getElementById('telefone'); inpTel.addEventListener('input', () => mascaraTelefone(inpTel));
+            document.getElementById('btnFiltrar').addEventListener('click', renderizarTabelaPorData);
+            document.getElementById('inputBusca').addEventListener('keyup', (e) => { if (e.key === 'Enter') renderizarTabelaPorData(); });
+            document.getElementById('btnExportCloud').addEventListener('click', exportarParaNuvem);
+            document.getElementById('btnImportCloud').addEventListener('click', importarDaNuvem);
+            document.getElementById('btnFaturamento').addEventListener('click', processarFaturamento);
+            document.getElementById('btnMapaCalor').addEventListener('click', gerarMapaCalor);
+            document.getElementById('btnRetencao').addEventListener('click', gerarPrevisaoRetencao);
+            document.getElementById('btnExcel').addEventListener('click', exportarExcel);
+            document.getElementById('btnCopiarEntrega').addEventListener('click', () => { copiarTextoParaClipboard(document.getElementById('resultado').innerText); });
+            document.getElementById('btnCopiarCliente').addEventListener('click', () => { copiarTextoParaClipboard(document.getElementById('msgCliente').innerText); });
+
+            // Eventos Enviar para Entregador
+            document.getElementById('btnEscala').addEventListener('click', () => {
+                document.getElementById('modalEscala').style.display = 'block';
+            });
+            document.getElementById('closeModalEscala').addEventListener('click', () => {
+                document.getElementById('modalEscala').style.display = 'none';
+            });
+
+            window.enviarCargaHoraria = function (nome) {
+                const pId = window.ULTIMO_PEDIDO_ID_FIREBASE;
+                console.log("Atribuindo ao entregador:", nome, "ID do pedido:", pId);
+
+                if (!pId) {
+                    alert("⚠️ Gere primeiro os dados da entrega!");
+                    return;
+                }
+
+                // Atualizar no Firebase
+                update(ref(remoteDb, 'pedidos_realtime/' + pId), { entregador: nome }).then(() => {
+                    mostrarMensagemSucesso(`Pedido enviado para a lista de ${nome}! ✅`);
+                    document.getElementById('modalEscala').style.display = 'none';
+                });
+            }
+            document.getElementById('btnLimpar').addEventListener('click', () => {
+                ['nome', 'telefone', 'endereco', 'valor', 'informacoes', 'duracaoGas'].forEach(id => document.getElementById(id).value = '');
+                document.querySelectorAll('.secao-titulo, .btn-copiar, #resultado, #msgCliente').forEach(el => el.style.display = 'none');
+            });
+            document.getElementById('closeModal').addEventListener('click', () => { document.getElementById('modalFaturamento').style.display = 'none'; });
+            window.onclick = (event) => {
+                if (event.target == document.getElementById('modalFaturamento')) { document.getElementById('modalFaturamento').style.display = 'none'; }
+                if (event.target == document.getElementById('modalEscala')) { document.getElementById('modalEscala').style.display = 'none'; }
+                if (event.target == document.getElementById('modalPedidoDetalhes')) { document.getElementById('modalPedidoDetalhes').style.display = 'none'; }
+                if (event.target == document.getElementById('modalFinalizarEntrega')) { document.getElementById('modalFinalizarEntrega').style.display = 'none'; }
+                // Fechar popup se clicar fora
+                if (!event.target.closest('#configPopup') && !event.target.closest('#btnConfig')) {
+                    document.getElementById('configPopup').style.display = 'none';
+                }
+            };
+
+            // Toggle Config
+            document.getElementById('btnConfig').addEventListener('click', () => {
+                const pop = document.getElementById('configPopup');
+                pop.style.display = pop.style.display === 'block' ? 'none' : 'block';
+            });
+
+            // Registrar Service Worker (PWA)
+            if ('serviceWorker' in navigator) {
+                window.addEventListener('load', () => {
+                    navigator.serviceWorker.register('./sw.js')
+                        .then(reg => console.log('SW registrado!', reg))
+                        .catch(err => console.log('SW falhou:', err));
+                });
+            }
+        }
+
+        // Função global para mudar tema removida daqui pois já está no script global
+
+        // Funções de faturamento e relatórios (mantidas do arquivo original mas minificadas aqui por brevidade)
+        // Variáveis globais para os gráficos
+        let chartPagamentoInstance = null;
+        let chartEntregadorInstance = null;
+
+        function processarFaturamento() {
+            let total = 0;
+            const porForma = {};
+            const porEntregador = {};
+            const detalhado = {}; // { entregador: { forma: total } }
+
+            // Filtrar apenas pedidos com status "Concluída"
+            const concluidos = window.pedidosFiltradosGlobal.filter(p => p.statusEntrega === 'Concluída');
+
+            concluidos.forEach(p => {
+                const v = parseFloat(p.valor.replace(/\./g, '').replace(',', '.')) || 0;
+                total += v;
+
+                const pag = p.pagamento || 'OUTROS';
+                porForma[pag] = (porForma[pag] || 0) + v;
+
+                const ent = p.entregador || 'NÃO DEFINIDO';
+                porEntregador[ent] = (porEntregador[ent] || 0) + v;
+
+                // Detalhamento por entregador e forma
+                if (!detalhado[ent]) detalhado[ent] = {};
+                detalhado[ent][pag] = (detalhado[ent][pag] || 0) + v;
+            });
+
+            document.getElementById('fatTotalGeral').innerText = total.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+
+            // Preencher Detalhamento Financeiro UI
+            const containerDetalhes = document.getElementById('detalhesFinanceiros');
+            if (containerDetalhes) {
+                let html = "";
+                Object.keys(detalhado).sort().forEach(ent => {
+                    html += `<div style="margin-bottom: 15px; padding: 10px; border-radius: 8px; background: #f9f9f9; border-left: 4px solid var(--primary-color);">
+                                <strong style="font-size: 14px; color: var(--primary-color);">${ent}</strong>
+                                <div style="display: flex; flex-wrap: wrap; gap: 10px; margin-top: 5px;">`;
+
+                    let totalEnt = 0;
+                    Object.keys(detalhado[ent]).forEach(pag => {
+                        const val = detalhado[ent][pag];
+                        totalEnt += val;
+                        html += `<span style="font-size: 12px; background: #eee; padding: 2px 8px; border-radius: 4px; color: #555;">
+                                    ${pag}: <b>${val.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })}</b>
+                                 </span>`;
+                    });
+
+                    html += `</div>
+                             <div style="margin-top: 5px; font-size: 13px; text-align: right; border-top: 1px dashed #ccc; padding-top: 5px;">
+                                Total: <b>${totalEnt.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })}</b>
+                             </div>
+                             </div>`;
+                });
+                containerDetalhes.innerHTML = html || "<p style='text-align:center; color:#999;'>Nenhum dado para exibir no período.</p>";
+            }
+
+            document.getElementById('modalFaturamento').style.display = 'block';
+
+            // --- GRÁFICOS ---
+            const ctxPag = document.getElementById('chartPagamento').getContext('2d');
+            const ctxEnt = document.getElementById('chartEntregador').getContext('2d');
+
+            // Destruir anteriores se existirem
+            if (chartPagamentoInstance) chartPagamentoInstance.destroy();
+            if (chartEntregadorInstance) chartEntregadorInstance.destroy();
+
+            // Gráfico Pagamentos (Doughnut)
+            chartPagamentoInstance = new Chart(ctxPag, {
+                type: 'doughnut',
+                data: {
+                    labels: Object.keys(porForma),
+                    datasets: [{
+                        data: Object.values(porForma),
+                        backgroundColor: ['#6c5ce7', '#00cec9', '#ffeaa7', '#ff7675', '#74b9ff', '#a29bfe'],
+                        borderWidth: 1
+                    }]
+                },
+                options: { responsive: true, maintainAspectRatio: false }
+            });
+
+            // Gráfico Entregadores (Bar)
+            chartEntregadorInstance = new Chart(ctxEnt, {
+                type: 'bar',
+                data: {
+                    labels: Object.keys(porEntregador),
+                    datasets: [{
+                        label: 'Faturamento (R$)',
+                        data: Object.values(porEntregador),
+                        backgroundColor: '#0984e3',
+                        borderRadius: 5
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    scales: { y: { beginAtZero: true } }
+                }
+            });
+        }
+
+        function tocarAlertaSonoro() {
+            try {
+                const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+                if (audioCtx.state === 'suspended') audioCtx.resume();
+
+                const oscillator = audioCtx.createOscillator();
+                const gainNode = audioCtx.createGain();
+
+                oscillator.type = 'sine';
+                oscillator.frequency.setValueAtTime(880, audioCtx.currentTime); // Mi 5
+                oscillator.frequency.exponentialRampToValueAtTime(440, audioCtx.currentTime + 0.5);
+
+                gainNode.gain.setValueAtTime(0.1, audioCtx.currentTime);
+                gainNode.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.5);
+
+                oscillator.connect(gainNode);
+                gainNode.connect(audioCtx.destination);
+
+                oscillator.start();
+                oscillator.stop(audioCtx.currentTime + 0.5);
+            } catch (e) {
+                console.error("Erro ao tocar alerta sonoro:", e);
+            }
+        }
+
+        function gerarPrevisaoRetencao() {
+            const hoje = new Date(); hoje.setHours(0, 0, 0, 0);
+            const ativos = pedidosFiltradosGlobal.filter(p => {
+                if (!p.duracaoGas || p.duracaoGas <= 0) return false;
+                try { const [d, m, y] = p.data.split(/[\s,]+/)[0].split('/'); const dataCompra = new Date(`${y}-${m}-${d}`); const diasPassados = Math.ceil(Math.abs(hoje - dataCompra) / (1000 * 60 * 60 * 24)); return (p.duracaoGas - diasPassados) > 0; } catch { return false; }
+            });
+            if (ativos.length === 0) { alert("Nenhum cliente com gás ativo encontrado para os filtros atuais."); return; }
+            const csvContent = "data:text/csv;charset=utf-8,\uFEFF" + "Cliente,Telefone,Endereco,Data Compra,Dias Restantes\n" + ativos.map(p => { const [d, m, y] = p.data.split(/[\s,]+/)[0].split('/'); const dataCompra = new Date(`${y}-${m}-${d}`); const diasPassados = Math.ceil(Math.abs(hoje - dataCompra) / (1000 * 60 * 60 * 24)); const restantes = p.duracaoGas - diasPassados; return `"${p.cliente}","${p.telefone}","${p.endereco}","${p.data}","${restantes}"`; }).join("\n");
+            const encodedUri = encodeURI(csvContent); const link = document.createElement("a"); link.setAttribute("href", encodedUri); link.setAttribute("download", "previsao_recompra_gas.csv"); document.body.appendChild(link); link.click(); document.body.removeChild(link);
+        }
+        function gerarMapaCalor() {
+            if (pedidosFiltradosGlobal.length === 0) {
+                alert("Nenhum pedido encontrado para gerar o mapa.");
+                return;
+            }
+            const enderecosCount = {};
+            pedidosFiltradosGlobal.forEach(p => {
+                if (p.endereco && p.endereco.trim().length > 5) {
+                    const addr = p.endereco.trim();
+                    enderecosCount[addr] = (enderecosCount[addr] || 0) + 1;
+                }
+            });
+            const addresses = Object.keys(enderecosCount).map(addr => ({
+                address: addr,
+                count: enderecosCount[addr]
+            }));
+            if (addresses.length === 0) {
+                alert("Nenhum endereço válido para mapear.");
+                return;
+            }
+            const win = window.open("", "_blank");
+            if (!win) {
+                alert("Habilite pop-ups para ver o mapa.");
+                return;
+            }
+            win.document.write(`<!DOCTYPE html>
+<html>
+<head>
+<title>Mapa de Calor - Entregas</title>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+<style>body{margin:0;font-family:sans-serif}#map{width:100%;height:100vh}#info{position:absolute;top:10px;right:10px;z-index:9999;background:white;padding:10px 15px;border-radius:8px;box-shadow:0 2px 10px rgba(0,0,0,0.2);font-weight:bold;color:#333}</style>
+</head>
+<body>
+<div id="info">Carregando mapa...</div>
+<div id="map"></div>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"><\/script>
+<script src="https://leaflet.github.io/Leaflet.heat/dist/leaflet-heat.js"><\/script>
+<script>
+        const enderecos = ${JSON.stringify(addresses).replace(/`/g, '\\\\`')
+                };
+        const map = L.map('map').setView([-19.9191, -43.9386], 13);
+        L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { attribution: '&copy; OpenStreetMap' }).addTo(map);
+        const info = document.getElementById('info');
+        const heatLayer = L.heatLayer([], { radius: 25, blur: 15, maxZoom: 17 }).addTo(map);
+        const pontos = [];
+        const CACHE_PREFIX = "geo_v1_";
+
+        async function geocode(query) {
+            try {
+                // Removido header User-Agent pois browsers bloqueiam modificação deste header
+                const res = await fetch("https://nominatim.openstreetmap.org/search?format=json&q=" + encodeURIComponent(query));
+
+                if (!res.ok) throw new Error("Http status: " + res.status);
+
+                const data = await res.json();
+                if (data && data.length > 0) {
+                    return { lat: parseFloat(data[0].lat), lon: parseFloat(data[0].lon) };
+                }
+            } catch (e) {
+                console.error("Erro na requisição:", e);
+                // Mostra erro visualmente no box se for o primeiro erro
+                if (info.innerText.indexOf("Erro") === -1) {
+                    info.innerHTML += "<br><span style='color:red;font-size:10px'>Erro: " + e.message + "</span>";
+                }
+            }
+            return null;
+        }
+
+        async function processar() {
+            let processados = 0;
+            let encontrados = 0;
+
+            for (const item of enderecos) {
+                info.innerHTML = "Processando: <b>" + (processados + 1) + "/" + enderecos.length + "</b><br>Encontrados: " + encontrados;
+
+                const cacheKey = CACHE_PREFIX + item.address.replace(/[^a-zA-Z0-9]/g, '');
+                const cached = localStorage.getItem(cacheKey);
+                let coords = null;
+
+                if (cached) {
+                    coords = JSON.parse(cached);
+                } else {
+                    // Tentativa 1: Endereço completo + Belo Horizonte
+                    let query = item.address;
+                    if (!query.toLowerCase().includes('belo horizonte')) query += ", Belo Horizonte";
+                    if (!query.toLowerCase().includes('mg')) query += ", MG";
+                    query += ", Brasil";
+
+                    coords = await geocode(query);
+                    await new Promise(r => setTimeout(r, 1200)); // Respeitar rate limit do Nominatim (1s)
+
+                    // Tentativa 2: Se falhar, tenta remover números (pode haver formatação estranha) ou complementos
+                    if (!coords) {
+                        // Remove números e tenta novamente (foca na rua)
+                        const rua = item.address.replace(/[0-9]/g, '').trim();
+                        if (rua.length > 5) {
+                            coords = await geocode(rua + ", belo horizonte, mg, Brasil");
+                            await new Promise(r => setTimeout(r, 1200));
+                        }
+                    }
+
+                    if (coords) {
+                        localStorage.setItem(cacheKey, JSON.stringify(coords));
+                    }
+                }
+
+                if (coords) {
+                    const { lat, lon } = coords;
+                    // Leaflet heat: [lat, lng, intensity]
+                    pontos.push([lat, lon, item.count]);
+                    heatLayer.setLatLngs(pontos);
+                    encontrados++;
+                }
+                processados++;
+            }
+
+            if (encontrados === 0) {
+                info.innerHTML = "❌ Nenhum endereço pode ser mapeado.<br>Verifique se os endereços estão corretos.";
+            } else {
+                info.innerHTML = "✅ Concluído!<br>" + encontrados + " locais mapeados.";
+                if (pontos.length > 0) {
+                    map.fitBounds(pontos.map(p => [p[0], p[1]]));
+                }
+            }
+        }
+        processar();
+<\/script>
+</body >
+</html >`);
+            win.document.close();
+        }
+
+        function exportarExcel() { const blob = new Blob(['\ufeff' + document.getElementById("tabelaPedidos").outerHTML], { type: 'application/vnd.ms-excel' }); const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = "relatorio_vendas.xls"; a.click(); }
+
+        // ============================================================================
+        // INICIALIZAÇÃO (STARTUP)
+        // ============================================================================
+        const request = indexedDB.open(DB_NAME, 1);
+
+        request.onupgradeneeded = (e) => {
+            db = e.target.result;
+            if (!db.objectStoreNames.contains(STORE_NAME)) {
+                db.createObjectStore(STORE_NAME, { keyPath: "id", autoIncrement: true });
+            }
+        };
+
+        request.onsuccess = (e) => {
+            db = e.target.result;
+            console.log("IndexedDB aberto. Iniciando Firebase...");
+            iniciarEscutaTempoReal();
+            console.log("Chamando verificarSessao...");
+            window.verificarSessao();
+        };
+
+        request.onerror = (e) => {
+            console.error("Erro ao abrir banco de dados local:", e);
+            alert("Erro ao carregar o sistema localmente.");
+        };
+        // Presence System
+        window.atualizarPresenca = function (name) {
+            if (!name) return;
+            console.log("Iniciando rastreamento de presença e localização para:", name);
+            const statusRef = ref(remoteDb, 'status_entregadores/' + name);
+
+            console.log("DEBUG: Atualizando presença para", name, "no caminho", 'status_entregadores/' + name);
+            update(statusRef, {
+                online: true,
+                ultimaVez: Date.now(),
+                nome: name
+            }).then(() => console.log("DEBUG: Status 'online' enviado com sucesso para", name))
+                .catch(err => console.error("DEBUG: Erro ao enviar status 'online' para", name, err));
+
+            // Rastreamento GPS
+            if ("geolocation" in navigator) {
+                navigator.geolocation.watchPosition((pos) => {
+                    const { latitude, longitude } = pos.coords;
+                    update(statusRef, {
+                        lat: latitude,
+                        lng: longitude,
+                        ultimaVez: Date.now()
+                    });
+                }, (err) => {
+                    console.error("Erro GPS:", err);
+                }, {
+                    enableHighAccuracy: true,
+                    maximumAge: 30000,
+                    timeout: 27000
+                });
+            }
+
+            onDisconnect(statusRef).update({
+                online: false,
+                ultimaVez: Date.now()
+            });
+
+            // Heartbeat: manter online mesmo se parado (cada 2 min)
+            setInterval(() => {
+                update(statusRef, { ultimaVez: Date.now() });
+            }, 120000);
+        };
+
+        window.localizarEntregadores = function () {
+            mostrarCarregando(true);
+            const statusRef = ref(remoteDb, 'status_entregadores');
+            get(statusRef).then((snapshot) => {
+                const data = snapshot.val();
+                console.log("DEBUG: Dados recebidos de status_entregadores:", data);
+                const container = document.getElementById('listaEntregadoresOnline');
+                container.innerHTML = '';
+
+                if (data) {
+                    const agora = Date.now();
+                    const online = Object.values(data).filter(e => {
+                        const isOnline = e.online === true;
+                        const isRecent = (agora - e.ultimaVez < 600000); // 10 min
+                        console.log(`DEBUG: Entregador ${e.nome} - Online: ${isOnline}, Recente: ${isRecent} (${agora - e.ultimaVez}ms atrás)`);
+                        return isOnline && isRecent;
+                    });
+
+                    if (online.length > 0) {
+                        online.forEach(e => {
+                            const li = document.createElement('div');
+                            li.style.cssText = "display: flex; align-items: center; gap: 10px; padding: 12px; border-bottom: 1px solid #eee; cursor: pointer; transition: background 0.2s;";
+                            li.onmouseover = () => li.style.background = "#f5f6fa";
+                            li.onmouseout = () => li.style.background = "transparent";
+
+                            const mapsUrl = (e.lat && e.lng) ? `https://www.google.com/maps/search/?api=1&query=${e.lat},${e.lng}` : null;
+
+                            li.innerHTML = `
+                                <span style="width: 12px; height: 12px; border-radius: 50%; background: #2ecc71; box-shadow: 0 0 5px #2ecc71;"></span>
+                                <div style="flex: 1;">
+                                    <strong style="color: var(--text-color); display: block;">${e.nome}</strong>
+                                    <small style="color: #888;">${mapsUrl ? "📍 Localização disponível" : "⌛ Aguardando sinal GPS..."}</small>
+                                </div>
+                                ${mapsUrl ? `<button class="btn-role" style="width: 40px; height: 40px; min-width: unset; padding: 0; background: #4285F4; border-radius: 50%; color: white;" title="Ver no Google Maps">🗺️</button>` : ''}
+                            `;
+
+                            if (mapsUrl) {
+                                li.onclick = () => window.open(mapsUrl, '_blank');
+                            }
+
+                            container.appendChild(li);
+                        });
+                    } else {
+                        container.innerHTML = '<p style="text-align:center; padding: 20px; color: #999;">Nenhum entregador online no momento.</p>';
+                    }
+                } else {
+                    container.innerHTML = '<p style="text-align:center; padding: 20px; color: #999;">Nenhum dado de presença encontrado.</p>';
+                }
+                document.getElementById('modalLocalizar').style.display = 'block';
+            }).catch(err => {
+                console.error("Erro ao localizar:", err);
+                alert("Erro ao buscar status dos entregadores.");
+            }).finally(() => {
+                mostrarCarregando(false);
+            });
+        };
+
+        console.log("Modulo Firebase: Inicialização concluída.");
+    </script>
+</body>
+
+</html>

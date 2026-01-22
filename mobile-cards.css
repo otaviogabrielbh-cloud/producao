@@ -1,0 +1,180 @@
+/* ===== MOBILE CARD LAYOUT (ENTREGADOR) ===== */
+.cards-mobile-container {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    padding: 10px 0;
+}
+
+.pedido-card {
+    background: white;
+    border-radius: 12px;
+    padding: 16px;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+    border-left: 4px solid var(--primary-color);
+    transition: transform 0.2s, box-shadow 0.2s;
+    cursor: pointer;
+}
+
+.pedido-card:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+}
+
+.pedido-card:active {
+    transform: scale(0.98);
+    box-shadow: 0 1px 4px rgba(0, 0, 0, 0.15);
+}
+
+.pedido-card-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 12px;
+    padding-bottom: 10px;
+    border-bottom: 1px solid #eee;
+}
+
+.pedido-card-cliente {
+    font-size: 16px;
+    font-weight: 600;
+    color: var(--text-color);
+}
+
+.pedido-card-valor {
+    font-size: 18px;
+    font-weight: 700;
+    color: var(--primary-color);
+}
+
+.pedido-card-info {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    margin-bottom: 12px;
+}
+
+.pedido-card-row {
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+    font-size: 14px;
+}
+
+.pedido-card-icon {
+    flex-shrink: 0;
+    width: 20px;
+    text-align: center;
+}
+
+.pedido-card-label {
+    font-weight: 600;
+    color: #666;
+    min-width: 70px;
+}
+
+.pedido-card-value {
+    color: var(--text-color);
+    flex: 1;
+}
+
+.pedido-card-endereco {
+    font-size: 13px;
+    line-height: 1.4;
+}
+
+.pedido-card-referencia {
+    font-size: 13px;
+    line-height: 1.4;
+    color: #666;
+    font-style: italic;
+}
+
+.pedido-card-footer {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+    margin-top: 12px;
+    padding-top: 10px;
+    border-top: 1px solid #eee;
+}
+
+.pedido-card-tap-hint {
+    font-size: 11px;
+    color: #999;
+    font-weight: 500;
+}
+
+.pedido-card-btn {
+    flex: 1;
+    padding: 12px;
+    border: none;
+    border-radius: 8px;
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.2s;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+}
+
+.pedido-card-btn-primary {
+    background: var(--primary-gradient);
+    color: white;
+}
+
+.pedido-card-btn-primary:active {
+    opacity: 0.8;
+}
+
+.badge-status {
+    padding: 4px 10px;
+    border-radius: 12px;
+    font-size: 11px;
+    font-weight: 600;
+    text-transform: uppercase;
+}
+
+.status-pendente {
+    background: #fff3cd;
+    color: #856404;
+}
+
+.status-concluída {
+    background: #d4edda;
+    color: #155724;
+}
+
+.status-concluido {
+    background: #d4edda;
+    color: #155724;
+}
+
+.status-cancelada {
+    background: #f8d7da;
+    color: #721c24;
+}
+
+/* Garantir que cards apareçam para entregador em QUALQUER tela */
+body[data-role="entregador"] .table-wrap table {
+    display: none !important;
+}
+
+body[data-role="entregador"] .cards-mobile-container {
+    display: flex !important;
+}
+
+/* Media query para ajustes específicos de mobile */
+@media (max-width: 768px) {
+    .pedido-card {
+        font-size: 14px;
+    }
+
+    .pedido-card-header {
+        flex-direction: column;
+        align-items: flex-start;
+    }
+}
